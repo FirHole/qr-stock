@@ -1,3 +1,9 @@
+<?php 
+require_once '../db.php'; 
+$stmt = $pdo->query(file_get_contents('equipment_list.sql'));
+$equipment = $stmt->fetchAll();
+?>
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -45,9 +51,24 @@
     </header>
 
     <main>
-        <h2>О странице</h2>
-        <p>Это простой пример HTML-страницы со встроенными стилями CSS.</p>
-        <p>Вы можете редактировать этот текст и добавлять новые элементы.</p>
+        <table border="1">
+            <!-- <tr>
+                <th></th>
+                <th></th>
+                <th></th>
+            </tr> -->
+
+            <?php foreach ($equipment as $item): ?>
+                <tr>
+                    <td><?= htmlspecialchars($item['name']) ?></td>
+                    <td><?= htmlspecialchars($item['serial_number']) ?></td>
+                    <td><?= htmlspecialchars($item['type_name']) ?></td>
+                    <td><?= htmlspecialchars($item['status_name']) ?></td>
+                    <td><?= htmlspecialchars($item['school_name']) ?></td>
+                    <td><?= htmlspecialchars($item['description']) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
     </main>
 
     <footer>
