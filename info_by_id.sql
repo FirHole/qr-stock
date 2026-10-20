@@ -13,4 +13,4 @@ LEFT JOIN Operations last_o ON last_o.operation_id = (
 LEFT JOIN Types t ON t.type_id = e.type_id
 LEFT JOIN Statuses s ON s.status_id = last_o.status_id
 LEFT JOIN School sc ON sc.school_id = e.school_id
-WHERE e.active = 1
+WHERE e.equipment_id = ?
