@@ -1,0 +1,121 @@
+html, body {
+    height: 100%;
+}
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #19171d;
+    color: white;
+}
+header {
+    background: #2e2e2e;
+    color: #ffffff;
+    padding: 10px 0;
+    text-align: center;
+}
+main {
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 20px;
+    background: gray;
+    border-radius: 5px;
+
+}
+footer {
+    text-align: center;
+    padding: 10px;
+    background: #2e2e2e;
+    color: white;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+}
+
+.room_frame {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 20px;
+    padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+.room_btn {
+    flex-shrink: 0;
+    width: 100px;
+    height: 50px;
+    background-color: #3f3b42;
+    color: #bbbbbb;
+    border-radius: 5px;
+    font-size: 160%;
+}
+
+.frame {
+    background: #3f3b42;
+    margin: 15px auto;
+    width: 90%;
+    font-size: 16px;
+    border: dashed #676767;
+    /*box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);*/
+}
+.heading {
+    font-size: 150%;
+    color: #b5b6c4;
+    margin: auto;
+    padding: 10px 20px;
+}
+.text {
+    margin: 10px 20px;
+    /*padding-bottom: 1px;*/
+}
+.change_btn {
+    background-color: #00000000;
+    color: #bbbbbb;
+}
+
+.type_frame {
+    margin-top: 2%;
+    display: flex;
+}
+.type {
+    display: inline-block;
+    background-color: #3b3131;
+    color: #bbbbbb;
+    text-align: left;
+    font-size: 120%;
+    padding: 2% 3% 1.25%;
+    width: 100%;
+}
+.new_btn {
+    width: 10%;
+    font-size: 120%;
+    color: #b5b6c4;
+    background-color: #3b3131;
+}
+
+.new_frame {
+    width: 90%;
+    background-color: #2c3535;
+    border: dashed #676767;
+    margin: 15px auto;
+    text-align: center;
+    display: none;
+}
+.new_inp {
+    background-color: #3f3b42;
+    margin: 0 5% 20px;
+    color: #ffffff;
+    font-size: 120%;
+    width: 87.5%;
+}
+.new_add_btn {
+    background-color: #3f3b42;
+    color: #bbbbbb;
+    margin-bottom: 10px;
+}
+
+.aligner {
+    justify-content: center;
+    display: flex;
+}
