@@ -216,7 +216,6 @@
             const { error } = await supabaseClient
                 .from('equipment')
                 .insert([{
-                    equipment_id: crypto.randomUUID(),
                     name: name,
                     serial_number: serial,
                     type_id: typeId,
