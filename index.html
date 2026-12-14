@@ -30,6 +30,7 @@
     <script>
         const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
         const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
+        
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function fetchItem() {
@@ -62,10 +63,10 @@
                 if (equipment) {
                     document.getElementById('item-name').textContent = equipment.name;
                     
-                    const operations = equipment.Operations || [];
+                    const operations = equipment.operations || [];
                     const latestOp = operations.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
                     
-                    document.getElementById('item-status').textContent = latestOp ? latestOp.Statuses.status_name : 'Нет данных';
+                    document.getElementById('item-status').textContent = latestOp ? latestOp.statuses.status_name : 'Нет данных';
                     document.getElementById('item-description').textContent = equipment.description;
                 } else {
                     document.getElementById('item-name').textContent = 'Оборудование не найдено';

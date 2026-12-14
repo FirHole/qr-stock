@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <title>Личный кабинет</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="my-page">
+    <header id='header'>
+        <h2 style='color: #bbbbbb'>Ваше оборудование</h2>
+    </header>
+
+    <div class='room_frame' id="room_frame">
+        <!-- Room buttons will be rendered here -->
+    </div>
+
+    <div id="main_content">
+        <!-- Dynamic content for types and equipment will be rendered here -->
+    </div>
+
+    <div class='aligner'>
+        <button class='new_btn' onclick='show_new_gui(this)' style='margin-top: 10px'>+</button>
+    </div>
+
+    <div class='new_frame' id='new_frame' style="display: none;">
+        <h3 style='text-align: center; color: #bbbbbb'>Новое оборудование</h3>
+        <input type='text' class='new_inp' id="new_type_input" style='display: none' placeholder='Новый тип'/>
+        <input type='text' class='new_inp' id="new_name_input" placeholder='Название'/>
+        <input type='text' class='new_inp' id="new_serial_input" placeholder='Серийный номер (необязательно)'/>
+        <input type='text' class='new_inp' id="new_desc_input" placeholder='Описание (необязательно)'/>
+        <button class='new_add_btn' onclick='add_equipment_logic()'>Добавить</button>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
+        const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentRoom = null;
+        let currentType = null;
+
+        async function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomParam = urlParams.get('room');
+            
+            const { data: rooms, error } = await supabaseClient
+                .from('Rooms')
+                .select('*');
+
+            if (error) {
+                console.error('Error fetching rooms:', error);
+                return;
+            }
+
+            const roomFrame = document.getElementById('room_frame');
+            rooms.forEach(room => {
+                const btn = document.createElement('button');
+                btn.className = 'room_btn';
+                btn.textContent = room.room;
+                if (roomParam === room.room) btn.style.backgroundColor = '#2c3535';
+                btn.onclick = () => {
+                    document.querySelectorAll('.room_btn').forEach(b => b.style.backgroundColor = '#3b3131');
+                    btn.style.backgroundColor = '#2c3535';
+                    currentRoom = room.room;
+                    fetchEquipment();
+                };
+                roomFrame.appendChild(btn);
+            });
+
+            if (roomParam) {
+                currentRoom = roomParam;
+                // Find first button matching room and highlight
+                Array.from(roomFrame.children).forEach(btn => {
+                    if (btn.textContent === roomParam) btn.style.backgroundColor = '#2c3535';
+                });
+                fetchEquipment();
+            } else if (rooms.length > 0) {
+                currentRoom = rooms[0].room;
+                fetchEquipment();
+            }
+        }
+
+        async function fetchEquipment() {
+            const mainContent = document.getElementById('main_content');
+            mainContent.innerHTML = '';
+
+            const { data: items, error } = await supabaseClient
+                .from('equipment')
+                .select(`
+                    name,
+                    type:types(type_name),
+                    description,
+                    status:statuses(status_name),
+                    room
+                `)
+                .eq('room', currentRoom);
+
+            if (error) {
+                console.error('Error fetching equipment:', error);
+                return;
+            }
+
+            const grouped = {};
+            items.forEach(item => {
+                const typeName = item.type?.type_name || 'Не указан';
+                if (!grouped[typeName]) grouped[typeName] = [];
+                grouped[typeName].push(item);
+            });
+
+            for (const [type, group] of Object.entries(grouped)) {
+                const typeWrapper = document.createElement('div');
+                const typeFrame = document.createElement('div');
+                typeFrame.className = 'type_frame';
+                
+                const typeBtn = document.createElement('button');
+                typeBtn.className = 'type';
+                typeBtn.textContent = `> ${type}`;
+                typeBtn.onclick = () => {
+                    const cont = typeWrapper.querySelector('.item_cont');
+                    const isHidden = cont.style.display === 'none';
+                    cont.style.display = isHidden ? 'block' : 'none';
+                    typeBtn.textContent = isHidden ? `> ${type}` : `v ${type}`;
+                };
+
+                const newBtn = document.createElement('button');
+                newBtn.className = 'new_btn';
+                newBtn.textContent = '+';
+                newBtn.onclick = () => show_new_gui(newBtn, type);
+
+                typeFrame.appendChild(typeBtn);
+                typeFrame.appendChild(newBtn);
+                
+                const itemCont = document.createElement('div');
+                itemCont.className = 'item_cont';
+                itemCont.style.display = 'block';
+
+                group.forEach(item => {
+                    const frame = document.createElement('div');
+                    frame.className = 'frame';
+                    frame.innerHTML = `
+                        <p class='heading'>${item.name}</p>
+                        <p class='text' style='display: inline'>Статус: ${item.status?.status_name || '[не найден]'}</p>
+                        <button class='change_btn'>изменить</button>
+                        <p class='text'>${item.description || ''}</p>
+                    `;
+                    itemCont.appendChild(frame);
+                });
+
+                typeWrapper.appendChild(typeFrame);
+                typeWrapper.appendChild(itemCont);
+                mainContent.appendChild(typeWrapper);
+            }
+        }
+
+        function show_new_gui(button, type) {
+            const newFrame = document.getElementById('new_frame');
+            const isAligner = button.parentElement.className === 'aligner';
+            
+            if (newFrame.style.display === 'block' && newFrame.previousElementSibling.querySelector('.new_btn') === button) {
+                newFrame.style.display = 'none';
+                button.textContent = '+';
+            } else {
+                if (button.parentElement.className === 'type_frame') {
+                    newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
+                }
+                if (isAligner) {
+                    newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
+                    newFrame.querySelector('#new_type_input').style.display = 'block';
+                }
+
+                button.parentElement.after(newFrame);
+                newFrame.style.display = 'block';
+                button.textContent = '-';
+
+                if (isAligner) {
+                    newFrame.querySelector('#new_type_input').style.display = 'block';
+                }
+            }
+        }
+
+        async function add_equipment_logic() {
+            const name = document.getElementById('new_name_input').value;
+            const serial = document.getElementById('new_serial_input').value;
+            const desc = document.getElementById('new_desc_input').value;
+            let typeId = null;
+
+            if (document.getElementById('new_type_input').style.display !== 'none') {
+                const typeName = document.getElementById('new_type_input').value;
+                const { data: types } = await supabaseClient
+                    .from('types')
+                    .select('*')
+                    .eq('type_name', typeName)
+                    .single();
+                if (types) typeId = types.type_id;
+            }
+
+            const { error } = await supabaseClient
+                .from('equipment')
+                .insert([{
+                    name,
+                    serial_number: serial,
+                    type_id: typeId,
+                    description: desc,
+                    room: currentRoom
+                }]);
+
+            if (error) {
+                alert('Ошибка: ' + error.message);
+            } else {
+                alert('Добавлено!');
+                document.getElementById('new_frame').style.display = 'none';
+                fetchEquipment();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
