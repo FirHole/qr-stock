@@ -43,7 +43,7 @@
 
         async function init() {
             const urlParams = new URLSearchParams(window.location.search);
-            const roomParam = urlParams.get('room');
+            const room_id = urlParams.get('room_id');
             
             const { data: rooms, error } = await supabaseClient
                 .from('rooms')
@@ -59,7 +59,8 @@
                 const btn = document.createElement('button');
                 btn.className = 'room_btn';
                 btn.textContent = room.room;
-                if (roomParam === room.room) btn.style.backgroundColor = '#2c3535';
+                btn.dataset.id = room.id;
+                if (room_id && room.id === room_id) btn.style.backgroundColor = '#2c3535';
                 btn.onclick = () => {
                     document.querySelectorAll('.room_btn').forEach(b => b.style.backgroundColor = '#3b3131');
                     btn.style.backgroundColor = '#2c3535';
@@ -69,13 +70,17 @@
                 roomFrame.appendChild(btn);
             });
 
-            if (roomParam) {
-                currentRoom = roomParam;
-                // Find first button matching room and highlight
-                Array.from(roomFrame.children).forEach(btn => {
-                    if (btn.textContent === roomParam) btn.style.backgroundColor = '#2c3535';
-                });
-                fetchEquipment();
+            if (room_id) {
+                const selectedBtn = Array.from(roomFrame.children).find(btn => btn.dataset.id === room_id);
+                if (selectedBtn) {
+                    currentRoom = selectedBtn.textContent;
+                    selectedBtn.style.backgroundColor = '#2c3535';
+                } else {
+                    // Fallback if ID not found
+                    currentRoom = rooms.length > 0 ? rooms[0].room : null;
+                }
+                
+                if (currentRoom) fetchEquipment();
             } else if (rooms.length > 0) {
                 currentRoom = rooms[0].room;
                 fetchEquipment();
@@ -85,6 +90,8 @@
         async function fetchEquipment() {
             const mainContent = document.getElementById('main_content');
             mainContent.innerHTML = '';
+
+            if (!currentRoom) return;
 
             const { data: items, error } = await supabaseClient
                 .from('equipment')
@@ -116,18 +123,20 @@
                 
                 const typeBtn = document.createElement('button');
                 typeBtn.className = 'type';
-                typeBtn.textContent = `> ${type}`;
+                typeBtn.textContent = `v ${type}`;
                 typeBtn.onclick = () => {
                     const cont = typeWrapper.querySelector('.item_cont');
                     const isHidden = cont.style.display === 'none';
                     cont.style.display = isHidden ? 'block' : 'none';
-                    typeBtn.textContent = isHidden ? `> ${type}` : `v ${type}`;
+                    typeBtn.textContent = isHidden ? `v ${type}` : `> ${type}`;
                 };
 
                 const newBtn = document.createElement('button');
                 newBtn.className = 'new_btn';
                 newBtn.textContent = '+';
-                newBtn.onclick = () => show_new_gui(newBtn, type);
+                newBtn.onclick = () => {
+                    show_new_gui(newBtn, type);
+                };
 
                 typeFrame.appendChild(typeBtn);
                 typeFrame.appendChild(newBtn);
@@ -137,15 +146,11 @@
                 itemCont.style.display = 'block';
 
                 group.forEach(item => {
-                    const operations = item.operations || [];
-                    const latestOp = operations.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-                    const statusName = latestOp ? (latestOp.statuses?.status_name || '[нет данных]') : '[нет данных]';
-                    
                     const frame = document.createElement('div');
                     frame.className = 'frame';
                     frame.innerHTML = `
                         <p class='heading'>${item.name}</p>
-                        <p class='text' style='display: inline'>Статус: ${statusName}</p>
+                        <p class='text' style='display: inline'>Статус: ${item.status?.status_name || '[нет данных]'}</p>
                         <button class='change_btn'>изменить</button>
                         <p class='text'>${item.description || ''}</p>
                     `;
@@ -168,19 +173,20 @@
             } else {
                 if (button.parentElement.className === 'type_frame') {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
+                    // Logic for Issue 2: Auto-fill and hide if clicked next to a type
+                    document.getElementById('new_type_input').value = type;
+                    document.getElementById('new_type_input').style.display = 'none';
                 }
+                
                 if (isAligner) {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
-                    newFrame.querySelector('#new_type_input').style.display = 'block';
+                    document.getElementById('new_type_input').style.display = 'block';
+                    document.getElementById('new_type_input').value = '';
                 }
 
                 button.parentElement.after(newFrame);
                 newFrame.style.display = 'block';
                 button.textContent = '-';
-
-                if (isAligner) {
-                    newFrame.querySelector('#new_type_input').style.display = 'block';
-                }
             }
         }
 
@@ -190,8 +196,9 @@
             const desc = document.getElementById('new_desc_input').value;
             let typeId = null;
 
-            if (document.getElementById('new_type_input').style.display !== 'none') {
-                const typeName = document.getElementById('new_type_input').value;
+            const typeInput = document.getElementById('new_type_input');
+            if (typeInput.style.display !== 'none') {
+                const typeName = typeInput.value;
                 const { data: types } = await supabaseClient
                     .from('types')
                     .select('*')
@@ -202,13 +209,7 @@
 
             const { error } = await supabaseClient
                 .from('equipment')
-                .insert([{
-                    name,
-                    serial_number: serial,
-                    type_id: typeId,
-                    description: desc,
-                    room: currentRoom
-                }]);
+                .insert([{\n                    name,\n                    serial_number: serial,\n                    type_id: typeId,\n                    description: desc,\n                    room: currentRoom\n                }]);
 
             if (error) {
                 alert('Ошибка: ' + error.message);
