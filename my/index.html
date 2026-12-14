@@ -203,7 +203,7 @@
             let typeId = null;
 
             const typeInput = document.getElementById('new_type_input');
-            if (typeInput.style.display !== 'none') {
+            if (typeInput.value) {
                 const typeName = typeInput.value;
                 const { data: types } = await supabaseClient
                     .from('types')
