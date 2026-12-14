@@ -45,13 +45,13 @@
 
             try {
                 const { data: equipment, error } = await supabaseClient
-                    .from('Equipment')
+                    .from('equipment')
                     .select(`
                         name,
                         serial_number,
                         type:Types(type_name),
-                        school:School(school_name),
-                        Operations(date, operation_id, Statuses(status_name))
+                        school:school(school_name),
+                        operations(date, operation_id, statuses(status_name))
                     `)
                     .eq('equipment_id', id)
                     .single();
