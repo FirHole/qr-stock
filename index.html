@@ -30,7 +30,7 @@
     <script>
         const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
         const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
-        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function fetchItem() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -44,7 +44,7 @@
             }
 
             try {
-                const { data: equipment, error } = await supabase
+                const { data: equipment, error } = await supabaseClient
                     .from('Equipment')
                     .select(`
                         name,
