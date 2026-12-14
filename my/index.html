@@ -76,7 +76,6 @@
                     currentRoom = selectedBtn.textContent;
                     selectedBtn.style.backgroundColor = '#2c3535';
                 } else {
-                    // Fallback if ID not found
                     currentRoom = rooms.length > 0 ? rooms[0].room : null;
                 }
                 
@@ -134,9 +133,7 @@
                 const newBtn = document.createElement('button');
                 newBtn.className = 'new_btn';
                 newBtn.textContent = '+';
-                newBtn.onclick = () => {
-                    show_new_gui(newBtn, type);
-                };
+                newBtn.onclick = () => show_new_gui(newBtn, type);
 
                 typeFrame.appendChild(typeBtn);
                 typeFrame.appendChild(newBtn);
@@ -146,11 +143,15 @@
                 itemCont.style.display = 'block';
 
                 group.forEach(item => {
+                    const operations = item.operations || [];
+                    const latestOp = operations.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+                    const statusName = latestOp ? (latestOp.statuses?.status_name || '[нет данных]') : '[нет данных]';
+                    
                     const frame = document.createElement('div');
                     frame.className = 'frame';
                     frame.innerHTML = `
                         <p class='heading'>${item.name}</p>
-                        <p class='text' style='display: inline'>Статус: ${item.status?.status_name || '[нет данных]'}</p>
+                        <p class='text' style='display: inline'>Статус: ${statusName}</p>
                         <button class='change_btn'>изменить</button>
                         <p class='text'>${item.description || ''}</p>
                     `;
@@ -173,7 +174,6 @@
             } else {
                 if (button.parentElement.className === 'type_frame') {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
-                    // Logic for Issue 2: Auto-fill and hide if clicked next to a type
                     document.getElementById('new_type_input').value = type;
                     document.getElementById('new_type_input').style.display = 'none';
                 }
@@ -209,7 +209,13 @@
 
             const { error } = await supabaseClient
                 .from('equipment')
-                .insert([{\n                    name,\n                    serial_number: serial,\n                    type_id: typeId,\n                    description: desc,\n                    room: currentRoom\n                }]);
+                .insert([{
+                    name: name,
+                    serial_number: serial,
+                    type_id: typeId,
+                    description: desc,
+                    room: currentRoom
+                }]);
 
             if (error) {
                 alert('Ошибка: ' + error.message);
