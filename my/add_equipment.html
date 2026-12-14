@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <title>Добавление оборудования</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="my-page">
+    <div class="frame" style="max-width: 500px; margin: 100px auto;">
+        <h2 style="text-align: center; color: #b5b6c4;">Добавление оборудования</h2>
+        <div style="display: flex; flex-direction: column; gap: 15px; padding: 20px;">
+            <input type="text" id="name_input" class="new_inp" placeholder="Название" style="width: 100%;" />
+            <input type="text" id="serial_input" class="new_inp" placeholder="Серийный номер (необязательно)" style="width: 100%;" />
+            <input type="text" id="desc_input" class="new_inp" placeholder="Описание (необязательно)" style="width: 100%;" />
+            <button class="new_add_btn" onclick="submitEquipment()" style="padding: 10px; font-size: 1.1rem;">Добавить</button>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
+        const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function submitEquipment() {
+            const name = document.getElementById('name_input').value;
+            const serial = document.getElementById('serial_input').value;
+            const desc = document.getElementById('desc_input').value;
+
+            if (!name) {
+                alert('Введите название');
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from('equipment')
+                .insert([{
+                    name,
+                    serial_number: serial,
+                    description: desc,
+                    room: 'Основная школа' // Можно сделать динамическим через URL
+                }]);
+
+            if (error) {
+                alert('Ошибка: ' + error.message);
+            } else {
+                alert('Успешно добавлено!');
+                window.location.href = '../index.html';
+            }
+        }
+    </script>
+</body>
+</html>
