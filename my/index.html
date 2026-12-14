@@ -39,6 +39,7 @@
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let currentRoom = null;
+        let currentRoomData = null;
         let currentType = null;
 
         async function init() {
@@ -65,6 +66,7 @@
                     document.querySelectorAll('.room_btn').forEach(b => b.style.backgroundColor = '#3b3131');
                     btn.style.backgroundColor = '#2c3535';
                     currentRoom = room.room;
+                    currentRoomData = room;
                     fetchEquipment();
                 };
                 roomFrame.appendChild(btn);
@@ -73,15 +75,19 @@
             if (room_id) {
                 const selectedBtn = Array.from(roomFrame.children).find(btn => btn.dataset.id === room_id);
                 if (selectedBtn) {
-                    currentRoom = selectedBtn.textContent;
+                    const roomData = rooms.find(r => r.id === room_id);
+                    currentRoom = roomData.room;
+                    currentRoomData = roomData;
                     selectedBtn.style.backgroundColor = '#2c3535';
                 } else {
                     currentRoom = rooms.length > 0 ? rooms[0].room : null;
+                    currentRoomData = rooms.length > 0 ? rooms[0] : null;
                 }
                 
                 if (currentRoom) fetchEquipment();
             } else if (rooms.length > 0) {
                 currentRoom = rooms[0].room;
+                currentRoomData = rooms[0];
                 fetchEquipment();
             }
         }
@@ -156,7 +162,7 @@
                         <p class='text'>${item.description || ''}</p>
                     `;
                     itemCont.appendChild(frame);
-                });
+                }
 
                 typeWrapper.appendChild(typeFrame);
                 typeWrapper.appendChild(itemCont);
@@ -210,11 +216,13 @@
             const { error } = await supabaseClient
                 .from('equipment')
                 .insert([{
+                    equipment_id: crypto.randomUUID(),
                     name: name,
                     serial_number: serial,
                     type_id: typeId,
                     description: desc,
-                    room: currentRoom
+                    room: currentRoom,
+                    school_id: currentRoomData ? currentRoomData.school_id : null
                 }]);
 
             if (error) {
