@@ -205,12 +205,29 @@
             const typeInput = document.getElementById('new_type_input');
             if (typeInput.value) {
                 const typeName = typeInput.value;
-                const { data: types } = await supabaseClient
+                
+                // 1. Try to find existing type
+                let { data: types } = await supabaseClient
                     .from('types')
                     .select('*')
                     .eq('type_name', typeName)
-                    .single();
-                if (types) typeId = types.type_id;
+                    .maybeSingle();
+
+                // 2. If not found, create it
+                if (!types) {
+                    const { data: newType, error: typeError } = await supabaseClient
+                        .from('types')
+                        .insert([{ type_name: typeName }])
+                        .select()
+                        .single();
+                    
+                    if (typeError) {
+                        alert('Ошибка при создании типа: ' + typeError.message);
+                        return;
+                    }
+                    types = newType;
+                }
+                typeId = types.type_id;
             }
 
             const { error } = await supabaseClient
@@ -229,6 +246,10 @@
             } else {
                 alert('Добавлено!');
                 document.getElementById('new_frame').style.display = 'none';
+                
+                // Reset all buttons to '+' state
+                document.querySelectorAll('.new_btn').forEach(btn => btn.textContent = '+');
+                
                 fetchEquipment();
             }
         }
