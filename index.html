@@ -49,6 +49,7 @@
                     .select(`
                         name,
                         serial_number,
+                        description,
                         type:types(type_name),
                         school:school(school_name),
                         operations(date, operation_id, statuses(status_name))
