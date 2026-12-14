@@ -46,7 +46,7 @@
             const roomParam = urlParams.get('room');
             
             const { data: rooms, error } = await supabaseClient
-                .from('Rooms')
+                .from('rooms')
                 .select('*');
 
             if (error) {
