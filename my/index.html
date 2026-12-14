@@ -137,11 +137,15 @@
                 itemCont.style.display = 'block';
 
                 group.forEach(item => {
+                    const operations = item.operations || [];
+                    const latestOp = operations.sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+                    const statusName = latestOp ? (latestOp.statuses?.status_name || '[нет данных]') : '[нет данных]';
+                    
                     const frame = document.createElement('div');
                     frame.className = 'frame';
                     frame.innerHTML = `
                         <p class='heading'>${item.name}</p>
-                        <p class='text' style='display: inline'>Статус: ${item.status?.status_name || '[не найден]'}</p>
+                        <p class='text' style='display: inline'>Статус: ${statusName}</p>
                         <button class='change_btn'>изменить</button>
                         <p class='text'>${item.description || ''}</p>
                     `;
