@@ -31,7 +31,6 @@
         const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
         const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
         
-        // Use unique name to avoid 'already declared' error
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function fetchItem() {
@@ -51,6 +50,7 @@
                     .select(`
                         name,
                         serial_number,
+                        description,
                         type:types(type_name),
                         school:school(school_name),
                         operations(date, operation_id, statuses(status_name))
