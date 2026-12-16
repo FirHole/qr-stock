@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../style.css">
+    <title>Вход — Учёт оборудования</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+        .login_box { width: 320px; padding: 24px; background: #1e1e1e; border-radius: 12px; text-align: center; }
+        .login_box h2 { color: #bbbbbb; margin-bottom: 20px; }
+        .login_box input { width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 10px; background: #3b3131; border: none; border-radius: 6px; color: #fff; }
+        .login_box button { width: 100%; padding: 10px; background: #4a5f4a; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+        .login_box button:hover { background: #5a735a; }
+        .login_msg { margin-top: 12px; font-size: 14px; color: #bbbbbb; min-height: 20px; }
+    </style>
+</head>
+<body class="my-page">
+    <div class="login_box">
+        <h2>Вход в личный кабинет</h2>
+        <input type="email" id="email_input" placeholder="Электронная почта" />
+        <button id="send_code_btn" onclick="sendCode()">Получить код</button>
+        <div id="code_block" style="display: none;">
+            <p class="login_msg">Мы отправили код на вашу почту. Введите его ниже:</p>
+            <input type="text" id="code_input" placeholder="Код из письма" />
+            <button onclick="verifyCode()">Войти</button>
+        </div>
+        <div class="login_msg" id="msg"></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://b71fef068899f28b97a45440f4a54672.supa.tatnet.cloud';
+        const SUPABASE_ANON_KEY = 'sb_publishable_g21HC3ISeKS3aoXZaztVd8yOXLtL';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let pendingEmail = null;
+
+        // supabase-js читает ?token_hash=...&type=email из URL при переходе по ссылке из письма
+        async function handleUrlHash() {
+            const hash = new URLSearchParams(window.location.hash.substring(1));
+            const tokenHash = hash.get('token_hash');
+            const type = hash.get('type');
+            if (tokenHash && type) {
+                const { data, error } = await supabaseClient.auth.verifyOtp({ token_hash: tokenHash, type });
+                if (!error && data.session) {
+                    window.history.replaceState({}, document.title, 'login.html');
+                    window.location.href = 'index.html';
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        async function sendCode() {
+            const email = document.getElementById('email_input').value.trim();
+            const msg = document.getElementById('msg');
+            if (!email) { msg.textContent = 'Введите адрес электронной почты.'; return; }
+
+            msg.textContent = 'Отправляем код...';
+            const { error } = await supabaseClient.auth.signInWithOtp({ email });
+            if (error) {
+                msg.textContent = 'Ошибка: ' + error.message;
+                return;
+            }
+            pendingEmail = email;
+            document.getElementById('code_block').style.display = 'block';
+            msg.textContent = '';
+        }
+
+        async function verifyCode() {
+            const code = document.getElementById('code_input').value.trim();
+            const msg = document.getElementById('msg');
+            if (!code) { msg.textContent = 'Введите код из письма.'; return; }
+
+            msg.textContent = 'Проверяем код...';
+            // supabase-js сам обрабатывает ссылку из письма (#access_token=...) через detectSessionInUrl.
+            // Здесь проверяем введённый вручную 6-значный код.
+            const { data, error } = await supabaseClient.auth.verifyOtp({ email: pendingEmail, token: code, type: 'email' });
+
+            if (error || !data.session) {
+                msg.textContent = 'Ошибка: ' + (error ? error.message : 'неверный код');
+                return;
+            }
+
+            window.location.href = 'index.html';
+        }
+
+        // Если пользователь уже вошёл — сразу в кабинет; также обрабатываем ссылку из письма
+        supabaseClient.auth.getSession().then(async ({ data }) => {
+            if (data.session) { window.location.href = 'index.html'; return; }
+            await handleUrlHash();
+        });
+    </script>
+</body>
+</html>

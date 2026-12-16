@@ -41,8 +41,32 @@
         let currentRoom = null;
         let currentRoomData = null;
         let currentType = null;
+        let currentUser = null;
 
         async function init() {
+            // Проверка авторизации: если нет сессии — на страницу входа
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+            if (!sessionData.session) {
+                window.location.href = 'login.html';
+                return;
+            }
+            currentUser = sessionData.session.user;
+
+            // Панель пользователя: email и кнопка выхода
+            const header = document.getElementById('header');
+            const userBar = document.createElement('div');
+            userBar.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-top:8px;';
+            userBar.innerHTML = `<span style="color:#888; font-size:14px;">${currentUser.email}</span>`;
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.style.cssText = 'padding:6px 14px; background:#5a3b3b; color:#fff; border:none; border-radius:6px; cursor:pointer;';
+            logoutBtn.onclick = async () => {
+                await supabaseClient.auth.signOut();
+                window.location.href = 'login.html';
+            };
+            userBar.appendChild(logoutBtn);
+            header.appendChild(userBar);
+
             const urlParams = new URLSearchParams(window.location.search);
             const room_id = urlParams.get('room_id');
             
@@ -107,7 +131,8 @@
                     operations(date, operation_id, statuses(status_name)),
                     room
                 `)
-                .eq('room', currentRoom);
+                .eq('room', currentRoom)
+                .eq('user_id', currentUser.id);
 
             if (error) {
                 console.error('Error fetching equipment:', error);
@@ -238,7 +263,8 @@
                     type_id: typeId,
                     description: desc,
                     room: currentRoom,
-                    school_id: currentRoomData ? currentRoomData.school_id : null
+                    school_id: currentRoomData ? currentRoomData.school_id : null,
+                    user_id: currentUser.id
                 }]);
 
             if (error) {
