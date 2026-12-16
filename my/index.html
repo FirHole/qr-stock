@@ -39,11 +39,12 @@
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let currentRoom = null;
+        let currentRoomData = null;
         let currentType = null;
 
         async function init() {
             const urlParams = new URLSearchParams(window.location.search);
-            const roomParam = urlParams.get('room');
+            const room_id = urlParams.get('room_id');
             
             const { data: rooms, error } = await supabaseClient
                 .from('rooms')
@@ -59,25 +60,34 @@
                 const btn = document.createElement('button');
                 btn.className = 'room_btn';
                 btn.textContent = room.room;
-                if (roomParam === room.room) btn.style.backgroundColor = '#2c3535';
+                btn.dataset.id = room.id;
+                if (room_id && room.id === room_id) btn.style.backgroundColor = '#2c3535';
                 btn.onclick = () => {
                     document.querySelectorAll('.room_btn').forEach(b => b.style.backgroundColor = '#3b3131');
                     btn.style.backgroundColor = '#2c3535';
                     currentRoom = room.room;
+                    currentRoomData = room;
                     fetchEquipment();
                 };
                 roomFrame.appendChild(btn);
             });
 
-            if (roomParam) {
-                currentRoom = roomParam;
-                // Find first button matching room and highlight
-                Array.from(roomFrame.children).forEach(btn => {
-                    if (btn.textContent === roomParam) btn.style.backgroundColor = '#2c3535';
-                });
-                fetchEquipment();
+            if (room_id) {
+                const selectedBtn = Array.from(roomFrame.children).find(btn => btn.dataset.id === room_id);
+                if (selectedBtn) {
+                    const roomData = rooms.find(r => r.id === room_id);
+                    currentRoom = roomData.room;
+                    currentRoomData = roomData;
+                    selectedBtn.style.backgroundColor = '#2c3535';
+                } else {
+                    currentRoom = rooms.length > 0 ? rooms[0].room : null;
+                    currentRoomData = rooms.length > 0 ? rooms[0] : null;
+                }
+                
+                if (currentRoom) fetchEquipment();
             } else if (rooms.length > 0) {
                 currentRoom = rooms[0].room;
+                currentRoomData = rooms[0];
                 fetchEquipment();
             }
         }
@@ -85,6 +95,8 @@
         async function fetchEquipment() {
             const mainContent = document.getElementById('main_content');
             mainContent.innerHTML = '';
+
+            if (!currentRoom) return;
 
             const { data: items, error } = await supabaseClient
                 .from('equipment')
@@ -116,12 +128,12 @@
                 
                 const typeBtn = document.createElement('button');
                 typeBtn.className = 'type';
-                typeBtn.textContent = `> ${type}`;
+                typeBtn.textContent = `v ${type}`;
                 typeBtn.onclick = () => {
                     const cont = typeWrapper.querySelector('.item_cont');
                     const isHidden = cont.style.display === 'none';
                     cont.style.display = isHidden ? 'block' : 'none';
-                    typeBtn.textContent = isHidden ? `> ${type}` : `v ${type}`;
+                    typeBtn.textContent = isHidden ? `v ${type}` : `> ${type}`;
                 };
 
                 const newBtn = document.createElement('button');
@@ -168,19 +180,19 @@
             } else {
                 if (button.parentElement.className === 'type_frame') {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
+                    document.getElementById('new_type_input').value = type;
+                    document.getElementById('new_type_input').style.display = 'none';
                 }
+                
                 if (isAligner) {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
-                    newFrame.querySelector('#new_type_input').style.display = 'block';
+                    document.getElementById('new_type_input').style.display = 'block';
+                    document.getElementById('new_type_input').value = '';
                 }
 
                 button.parentElement.after(newFrame);
                 newFrame.style.display = 'block';
                 button.textContent = '-';
-
-                if (isAligner) {
-                    newFrame.querySelector('#new_type_input').style.display = 'block';
-                }
             }
         }
 
@@ -190,24 +202,43 @@
             const desc = document.getElementById('new_desc_input').value;
             let typeId = null;
 
-            if (document.getElementById('new_type_input').style.display !== 'none') {
-                const typeName = document.getElementById('new_type_input').value;
-                const { data: types } = await supabaseClient
+            const typeInput = document.getElementById('new_type_input');
+            if (typeInput.value) {
+                const typeName = typeInput.value;
+                
+                // 1. Try to find existing type
+                let { data: types } = await supabaseClient
                     .from('types')
                     .select('*')
                     .eq('type_name', typeName)
-                    .single();
-                if (types) typeId = types.type_id;
+                    .maybeSingle();
+
+                // 2. If not found, create it
+                if (!types) {
+                    const { data: newType, error: typeError } = await supabaseClient
+                        .from('types')
+                        .insert([{ type_name: typeName }])
+                        .select()
+                        .single();
+                    
+                    if (typeError) {
+                        alert('Ошибка при создании типа: ' + typeError.message);
+                        return;
+                    }
+                    types = newType;
+                }
+                typeId = types.type_id;
             }
 
             const { error } = await supabaseClient
                 .from('equipment')
                 .insert([{
-                    name,
+                    name: name,
                     serial_number: serial,
                     type_id: typeId,
                     description: desc,
-                    room: currentRoom
+                    room: currentRoom,
+                    school_id: currentRoomData ? currentRoomData.school_id : null
                 }]);
 
             if (error) {
@@ -215,6 +246,10 @@
             } else {
                 alert('Добавлено!');
                 document.getElementById('new_frame').style.display = 'none';
+                
+                // Reset all buttons to '+' state
+                document.querySelectorAll('.new_btn').forEach(btn => btn.textContent = '+');
+                
                 fetchEquipment();
             }
         }
