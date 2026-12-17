@@ -223,6 +223,13 @@
                     
                     const frame = document.createElement('div');
                     frame.className = 'frame';
+                    frame.style.cursor = 'pointer';
+                    frame.title = 'Открыть карточку оборудования';
+                    frame.onclick = (e) => {
+                        // Клик по кнопке/селекту не должен открывать карточку
+                        if (e.target.closest('button, select')) return;
+                        window.location.href = `../index.html?id=${item.equipment_id}`;
+                    };
                     frame.innerHTML = `
                         <p class='heading'>${item.name}</p>
                         <p class='text' style='display: inline'>Статус: ${statusName}</p>
