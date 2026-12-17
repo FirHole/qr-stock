@@ -26,10 +26,12 @@
 
     <div class='new_frame' id='new_frame' style="display: none;">
         <h3 style='text-align: center; color: #bbbbbb'>Новое оборудование</h3>
-        <input type='text' class='new_inp' id="new_type_input" style='display: none' placeholder='Новый тип'/>
         <input type='text' class='new_inp' id="new_name_input" placeholder='Название'/>
         <input type='text' class='new_inp' id="new_serial_input" placeholder='Серийный номер (необязательно)'/>
         <input type='text' class='new_inp' id="new_desc_input" placeholder='Описание (необязательно)'/>
+        <select class='new_inp' id="new_type_select" style='display: none'>
+            <option value=''>— Тип не указан —</option>
+        </select>
         <button class='new_add_btn' onclick='add_equipment_logic()'>Добавить</button>
     </div>
 
@@ -42,6 +44,30 @@
         let currentRoomData = null;
         let currentType = null;
         let currentUser = null;
+        let allTypes = [];
+
+        async function loadTypes() {
+            const { data, error } = await supabaseClient
+                .from('types')
+                .select('*')
+                .order('type_name');
+            if (error) {
+                console.error('Error fetching types:', error);
+                return;
+            }
+            allTypes = data || [];
+            const select = document.getElementById('new_type_select');
+            // Сохраняем выбранный тип при перерисовке списка
+            const prevValue = select.value;
+            select.innerHTML = "<option value=''>— Тип не указан —</option>";
+            allTypes.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.type_id;
+                opt.textContent = t.type_name;
+                select.appendChild(opt);
+            });
+            if (prevValue) select.value = prevValue;
+        }
 
         async function init() {
             // Проверка авторизации: если нет сессии — на страницу входа
@@ -66,6 +92,8 @@
             };
             userBar.appendChild(logoutBtn);
             header.appendChild(userBar);
+
+            await loadTypes();
 
             const urlParams = new URLSearchParams(window.location.search);
             const room_id = urlParams.get('room_id');
@@ -203,16 +231,20 @@
                 newFrame.style.display = 'none';
                 button.textContent = '+';
             } else {
+                const typeSelect = document.getElementById('new_type_select');
+
                 if (button.parentElement.className === 'type_frame') {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
-                    document.getElementById('new_type_input').value = type;
-                    document.getElementById('new_type_input').style.display = 'none';
+                    // Кнопка "+" внутри типа — тип уже известен, скрываем выбор
+                    const t = allTypes.find(x => x.type_name === type);
+                    typeSelect.value = t ? String(t.type_id) : '';
+                    typeSelect.style.display = 'none';
                 }
                 
                 if (isAligner) {
                     newFrame.previousElementSibling.querySelector('.new_btn').textContent = '+';
-                    document.getElementById('new_type_input').style.display = 'block';
-                    document.getElementById('new_type_input').value = '';
+                    typeSelect.style.display = 'block';
+                    typeSelect.value = '';
                 }
 
                 button.parentElement.after(newFrame);
@@ -225,34 +257,12 @@
             const name = document.getElementById('new_name_input').value;
             const serial = document.getElementById('new_serial_input').value;
             const desc = document.getElementById('new_desc_input').value;
-            let typeId = null;
+            const typeSelect = document.getElementById('new_type_select');
+            let typeId = typeSelect.value ? parseInt(typeSelect.value, 10) : null;
 
-            const typeInput = document.getElementById('new_type_input');
-            if (typeInput.value) {
-                const typeName = typeInput.value;
-                
-                // 1. Try to find existing type
-                let { data: types } = await supabaseClient
-                    .from('types')
-                    .select('*')
-                    .eq('type_name', typeName)
-                    .maybeSingle();
-
-                // 2. If not found, create it
-                if (!types) {
-                    const { data: newType, error: typeError } = await supabaseClient
-                        .from('types')
-                        .insert([{ type_name: typeName }])
-                        .select()
-                        .single();
-                    
-                    if (typeError) {
-                        alert('Ошибка при создании типа: ' + typeError.message);
-                        return;
-                    }
-                    types = newType;
-                }
-                typeId = types.type_id;
+            if (typeSelect.style.display === 'none' && !typeId) {
+                alert('Выберите тип оборудования.');
+                return;
             }
 
             const { error } = await supabaseClient
