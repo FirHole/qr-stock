@@ -86,7 +86,7 @@
             // Проверка авторизации: если нет сессии — на страницу входа
             const { data: sessionData } = await supabaseClient.auth.getSession();
             if (!sessionData.session) {
-                window.location.href = 'login.html';
+                window.location.href = '../login/';
                 return;
             }
             currentUser = sessionData.session.user;
@@ -101,7 +101,7 @@
             logoutBtn.style.cssText = 'padding:6px 14px; background:#5a3b3b; color:#fff; border:none; border-radius:6px; cursor:pointer;';
             logoutBtn.onclick = async () => {
                 await supabaseClient.auth.signOut();
-                window.location.href = 'login.html';
+                window.location.href = '../login/';
             };
             userBar.appendChild(logoutBtn);
             header.appendChild(userBar);

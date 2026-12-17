@@ -44,7 +44,7 @@
             if (tokenHash && type) {
                 const { data, error } = await supabaseClient.auth.verifyOtp({ token_hash: tokenHash, type });
                 if (!error && data.session) {
-                    window.history.replaceState({}, document.title, 'login.html');
+                    window.history.replaceState({}, document.title, 'index.html');
                     window.location.href = 'index.html';
                     return true;
                 }
