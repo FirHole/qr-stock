@@ -45,6 +45,19 @@
         let currentType = null;
         let currentUser = null;
         let allTypes = [];
+        let allStatuses = [];
+
+        async function loadStatuses() {
+            const { data, error } = await supabaseClient
+                .from('statuses')
+                .select('*')
+                .order('status_id');
+            if (error) {
+                console.error('Error fetching statuses:', error);
+                return;
+            }
+            allStatuses = data || [];
+        }
 
         async function loadTypes() {
             const { data, error } = await supabaseClient
@@ -94,6 +107,7 @@
             header.appendChild(userBar);
 
             await loadTypes();
+            await loadStatuses();
 
             const urlParams = new URLSearchParams(window.location.search);
             const room_id = urlParams.get('room_id');
@@ -153,6 +167,7 @@
             const { data: items, error } = await supabaseClient
                 .from('equipment')
                 .select(`
+                    equipment_id,
                     name,
                     type:types(type_name),
                     description,
@@ -212,8 +227,36 @@
                         <p class='heading'>${item.name}</p>
                         <p class='text' style='display: inline'>Статус: ${statusName}</p>
                         <button class='change_btn'>изменить</button>
+                        <select class='new_inp status_select' style='display: none; margin-top: 6px;'>
+                            <option value=''>— Выберите статус —</option>
+                            ${allStatuses.map(s => `<option value='${s.status_id}'>${s.status_name}</option>`).join('')}
+                        </select>
                         <p class='text'>${item.description || ''}</p>
                     `;
+
+                    const changeBtn = frame.querySelector('.change_btn');
+                    const statusSelect = frame.querySelector('.status_select');
+                    changeBtn.onclick = () => {
+                        statusSelect.style.display = statusSelect.style.display === 'none' ? 'block' : 'none';
+                    };
+                    statusSelect.onchange = async () => {
+                        const statusId = parseInt(statusSelect.value, 10);
+                        if (!statusId) return;
+                        const today = new Date().toISOString().slice(0, 10);
+                        const { error: opError } = await supabaseClient
+                            .from('operations')
+                            .insert([{
+                                equipment_id: item.equipment_id,
+                                status_id: statusId,
+                                date: today
+                            }]);
+                        if (opError) {
+                            alert('Ошибка при добавлении статуса: ' + opError.message);
+                        } else {
+                            fetchEquipment();
+                        }
+                    };
+
                     itemCont.appendChild(frame);
                 });
 
