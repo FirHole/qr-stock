@@ -23,6 +23,15 @@
         <p class='text' id="item-description">Загрузка...</p>
     </div>
 
+    <div class='frame owner-actions' id="owner-actions" style="display:none;">
+        <p class='heading'>Действия</p>
+        <div class="aligner action-buttons">
+            <button id="archive-btn" class="action-btn">В архив</button>
+            <button id="delete-btn" class="action-btn danger">Удалить</button>
+        </div>
+        <p class='text' id="action-msg" style="display:none;"></p>
+    </div>
+
     <footer>
         <p>Система инвентаризации лабораторного оборудования</p>
     </footer>
@@ -51,6 +60,8 @@
                         name,
                         serial_number,
                         description,
+                        user_id,
+                        active,
                         type:types(type_name),
                         school:school(school_name),
                         operations(date, operation_id, statuses(status_name))
@@ -68,6 +79,8 @@
                     
                     document.getElementById('item-status').textContent = latestOp ? latestOp.statuses.status_name : 'Нет данных';
                     document.getElementById('item-description').textContent = equipment.description;
+
+                    await checkOwner(equipment, id);
                 } else {
                     document.getElementById('item-name').textContent = 'Оборудование не найдено';
                     document.getElementById('item-status').textContent = 'ID не найден';
@@ -79,6 +92,49 @@
                 document.getElementById('item-status').textContent = 'Ошибка при получении данных';
                 document.getElementById('item-description').textContent = err.message;
             }
+        }
+
+        async function checkOwner(equipment, id) {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session || !equipment.user_id || session.user.id !== equipment.user_id) return;
+
+            const actionsBlock = document.getElementById('owner-actions');
+            const archiveBtn = document.getElementById('archive-btn');
+            const deleteBtn = document.getElementById('delete-btn');
+            actionsBlock.style.display = 'block';
+
+            if (equipment.active === 0) {
+                archiveBtn.style.display = 'none';
+            }
+
+            archiveBtn.addEventListener('click', async () => {
+                if (!confirm('Переместить оборудование в архив?')) return;
+                const { error } = await supabaseClient
+                    .from('equipment')
+                    .update({ active: 0 })
+                    .eq('equipment_id', id);
+                if (error) { showMsg('Ошибка при перемещении в архив: ' + error.message); return; }
+                showMsg('Оборудование перемещено в архив');
+                archiveBtn.style.display = 'none';
+            });
+
+            deleteBtn.addEventListener('click', async () => {
+                if (!confirm('Удалить оборудование безвозвратно? Это действие нельзя отменить.')) return;
+                const { error } = await supabaseClient
+                    .from('equipment')
+                    .delete()
+                    .eq('equipment_id', id);
+                if (error) { showMsg('Ошибка при удалении: ' + error.message); return; }
+                showMsg('Оборудование удалено');
+                archiveBtn.style.display = 'none';
+                deleteBtn.style.display = 'none';
+            });
+        }
+
+        function showMsg(text) {
+            const msg = document.getElementById('action-msg');
+            msg.textContent = text;
+            msg.style.display = '';
         }
 
         fetchItem();

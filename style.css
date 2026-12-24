@@ -119,3 +119,28 @@ footer {
     justify-content: center;
     display: flex;
 }
+
+.owner-actions {
+    display: none;
+}
+
+.action-buttons {
+    gap: 15px;
+    padding-bottom: 15px;
+}
+
+.action-btn {
+    background-color: #3f3b42;
+    color: #bbbbbb;
+    border: 1px dashed #676767;
+    border-radius: 5px;
+    font-size: 120%;
+    padding: 10px 25px;
+    cursor: pointer;
+}
+
+.action-btn.danger {
+    background-color: #5a2e2e;
+    color: #ffbbbb;
+    border-color: #8a4a4a;
+}
